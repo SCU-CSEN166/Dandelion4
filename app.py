@@ -1,6 +1,7 @@
 
 import json
 import tempfile
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -12,8 +13,32 @@ st.set_page_config(
     layout="wide",
 )
 
+
+@st.cache_resource(show_spinner="Loading Whisper and GLiNER models (first run only)...")
+def load_models():
+    """Load ASR + NLP once per server process; Streamlit reruns this script on every click."""
+    from src.asr import transcribe
+    from src.nlp import gliner_system
+
+    asr = transcribe.make_whisper(
+        transcribe.resolve_default_model(device="auto"),
+        "auto",
+        transcribe.DEFAULT_BATCH_SIZE,
+    )
+    asr.load()
+    nlp = gliner_system.GLiNERSystem()
+    nlp._load_model()  # warm up now rather than on the first message
+    return asr, nlp
+
+
 st.title("🌱 Dandelion Africa Activity Processor")
 st.write("Process community activity messages and audio recordings.")
+
+# Warm the model cache on page load so the first "Process" click is fast.
+try:
+    load_models()
+except Exception as exc:
+    st.error(f"Model loading failed: {exc}")
 
 mode = st.radio(
     "Choose input type",
@@ -33,7 +58,12 @@ if mode == "Text message":
 else:
     uploads = st.file_uploader(
         "Upload audio or message files",
-        type=["wav", "mp3", "m4a", "txt", "json", "csv", "zip"],
+        # Mirrors src.pipeline.pipeline AUDIO_SUFFIXES / TEXT_SUFFIXES (not imported
+        # here so the page loads without pulling in the ML stack).
+        type=[
+            "wav", "mp3", "mp4", "m4a", "aac", "mov", "webm", "opus", "ogg", "flac",
+            "txt", "md", "json", "jsonl", "csv", "zip",
+        ],
         accept_multiple_files=True,
     )
 
@@ -45,6 +75,8 @@ if st.button("Process", type="primary"):
     else:
         try:
             from src.pipeline.pipeline import run_on_input
+
+            asr, nlp = load_models()
 
             with tempfile.TemporaryDirectory() as tmp:
                 workdir = Path(tmp)
@@ -61,9 +93,17 @@ if st.button("Process", type="primary"):
                     for uploaded in uploads:
                         destination = input_dir / Path(uploaded.name).name
                         destination.write_bytes(uploaded.getvalue())
+                        # The pipeline only unpacks a .zip passed directly, not one
+                        # inside a folder, so extract archives here.
+                        if destination.suffix.lower() == ".zip":
+                            with zipfile.ZipFile(destination) as zf:
+                                zf.extractall(input_dir / destination.stem)
+                            destination.unlink()
 
                 with st.spinner("Processing with the AI pipeline..."):
-                    result = run_on_input(input_dir, out_dir=output_dir)
+                    result = run_on_input(
+                        input_dir, out_dir=output_dir, asr_backend=asr, nlp_system=nlp
+                    )
 
                 csv_path = output_dir / "outputs.csv"
                 json_path = output_dir / "records.json"
