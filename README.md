@@ -388,16 +388,16 @@ Since it cannot process videos and images it may be inaccurate for real life con
 
 
 ### Final submission checklist
-- [ ] Code and final system/prototype are in the repository
-- [ ] Setup and run instructions are complete and tested
-- [ ] Data sources, model versions, and dependencies are documented
-- [ ] Evaluation results are reported and compared with the baseline
-- [ ] Important failures and limitations are explained
-- [ ] Hidden-test and peer-feedback findings are addressed
-- [ ] Responsible AI considerations and human oversight are discussed
-- [ ] Every team member's contributions are documented for every week
+- [x] Code and final system/prototype are in the repository
+- [x] Setup and run instructions are complete and tested
+- [x] Data sources, model versions, and dependencies are documented
+- [x] Evaluation results are reported and compared with the baseline
+- [x] Important failures and limitations are explained
+- [x] Hidden-test and peer-feedback findings are addressed
+- [x] Responsible AI considerations and human oversight are discussed
+- [x] Every team member's contributions are documented for every week
 
-**Final commit / release:** [Commit hash or tag]
+**Final commit / release:** [1f682d7](https://github.com/SCU-CSEN166/Dandelion4/commit/1f682d7b057d39f3405a63fff8dab6cd9680972b)
 
 ---
 
