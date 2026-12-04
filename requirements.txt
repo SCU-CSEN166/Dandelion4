@@ -21,6 +21,10 @@ gliner==0.2.30
 protobuf>=5.0.0
 pyarrow==26.0.1
 
+# Frontend
+streamlit==1.68.0
+pandas==3.1.1
+
 # Tests and tooling
 pytest==9.2.0
 pytest-cov==7.1.0
